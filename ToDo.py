@@ -2,125 +2,109 @@ import os
 import datetime
 
 class ToDo:
-    def __init__ (self, task, priority, due_date, created_at, progress):
+    def __init__ (self, task, field, priority, due_date, created_at, progress):
         self.task = task
+        self.field = field
         self.priority = priority
         self.due_date = due_date
         self.created_at = created_at
         self.progress = progress
 
     def __str__(self):
-        return f"{self.task} | {self.priority} | {self.due_date} | {self.created_at} | {self.progress}"
+        return f"{self.task} | {self.field} | {self.priority} | {self.due_date} | {self.created_at} | {self.progress}"
+
+def sort(task):
+     return datetime.datetime.strptime(task.due_date, "%d/%m/%Y")
 
 completed_tasks = []
-incomplete_tasks = []
+in_progress_tasks = []
+not_started_tasks = []
 
-current_date = datetime.datetime.now().weekday()
-if os.path.exists("tasks.txt"):
+if os.path.exists("tasks.txt") and os.path.getsize("tasks.txt") != 0:
         with open("tasks.txt", "r") as file:
-            print(file.read())
-            print("================================")
+            next(file)
+            for line in file:
+               data = line.strip().split(" | ")
+               object = ToDo(data[0], data[1], data[2], data[3], data[4], data[5])
+               if object.progress == "Completed":
+                    completed_tasks.append(object)
+               elif object.progress == "Not started":
+                    not_started_tasks.append(object)
+               elif object.progress == "In progress":
+                    in_progress_tasks.append(object)
 
-def mark_complete(completed_task):
-    check = False
-    with open("tasks.txt", "r") as file:
-            while True:
-                tasks = file.readline()
-                if not tasks:
-                    break
-                i = tasks.split(" | ")
-                if i[0] == completed_task:
-                    i[4] = "Complete"
-                    completed_tasks.append(i)
-                    check = True
-                elif i[4] == "Complete\n" or i[4] == "Complete":
-                    completed_tasks.append(i)
-                else:
-                    incomplete_tasks.append(i)
-            if not check:
-                print("Task not found.")
-            with open("tasks.txt", "w") as file:
-                completed_tasks_str = ""
-                for task in incomplete_tasks:
-                    incomplete_task = ToDo(*task)
-                    file.write(f"{incomplete_task}")
-                for task in completed_tasks:
-                    completed_tasks_str += f"{task[0]} | {task[1]} | {task[2]} | {task[3]} | {task[4]}"
-                    file.write(f"{completed_tasks_str}")
-                    completed_tasks_str = ""
+def add_task():
+     task = input("Add new task: ")
+     field = input("Which field does this belong to")
+     priority = input("Set up the priority: ")
+     due_date = input("Set up due date:")
+     created_time = datetime.datetime.now().strftime("%d/%m/%Y")
+     state = "Not started"
+     line = ToDo(task,field, priority, due_date, created_time, state)
+     not_started_tasks.append(line)
 
-def write_new_task(task):
-    incomplete_tasks.append(task.split(" | "))
-    with open("tasks.txt", "r") as file:
-            while True:
-                tasks = file.readline()
-                if not tasks:
-                    break
-                i = tasks.split(" | ")
-                if i[4] == "Complete\n" or i[4] == "Complete":
-                    completed_tasks.append(i)
-                elif i[4] == "Incomleted\n" or i[4] == "Incomleted":
-                    incomplete_tasks.append(i)
-            
-            with open("tasks.txt", "w") as file:
-                completed_tasks_str = ""
-                file.write("Task | Priority | Due Date | Created At | Progress\n")
-                for task in incomplete_tasks:
-                    incomplete_task = ToDo(*task)
-                    file.write(f"{incomplete_task}\n")
-                for task in completed_tasks:
-                    completed_tasks_str += f"{task[0]} | {task[1]} | {task[2]} | {task[3]} | {task[4]}"
-                    file.write(f"{completed_tasks_str}\n")
-                    completed_tasks_str = ""
+def mark_as():
+     found = False
+     task = input("Which task you want to mark: ")
+     prev_mark = input("Which mark do this task has: ")
+     mark = input("How do you want to mark(In progress, Completed): ")
+     source = []
+     if prev_mark == "Not started":
+          source = not_started_tasks
 
-def check_completed_task():
-    current_date = datetime.datetime.now().weekday()
-    if current_date == 6:
-         with open("tasks.txt", "r") as file:
-            while True:
-                tasks = file.readline()
-                if not tasks:
-                    break
-                i = tasks.split(" | ")
-                if i[4] == "Complete\n" or i[4] == "Complete":
-                    completed_tasks.append(i)
-                else:
-                    incomplete_tasks.append(i)
-            incomplete_task = ""
-            with open("tasks.txt", "w") as file:
-                for task in incomplete_tasks:
-                    incomplete_task = ToDo(*task)
-                    file.write(f"{incomplete_task}")
+     elif prev_mark == "In progress":
+          source = in_progress_tasks
 
-def add():
-    task = input("Enter a new task: ")
-    priority = input("Enter the priority (High, Medium, Low): ")
-    due_date = input("Enter the due date (YYYY-MM-DD): ")
-    progress = "Incomleted"
-    created_at = datetime.datetime.now().strftime("%Y-%m-%d")
-    plan = ToDo(task, priority, due_date, created_at, progress)
-    write_new_task(plan.__str__())
-    print("Task added successfully.")
-    completed_tasks.clear()
-    incomplete_tasks.clear()
+     else:
+          print("Wrong initial mark input.")
+          return
 
-def complete():
-    completed_task = input("Enter the task to mark as complete: ")
-    mark_complete(completed_task)
-    print("task marked as complete.")
-    completed_tasks.clear()
-    incomplete_tasks.clear()
+     for i, elements in enumerate(source):
+          if elements.task == task:
+               data = source.pop(i)
+               found = True
+               break
+
+     if not found:
+          print("Task is not found.")
+          return
+     
+     if mark == "In progress":
+          source = in_progress_tasks
+     
+     elif mark == "Completed":
+          source = completed_tasks
+     
+     else:
+          print("Wrong new mark input.")
+          return
+
+     source.append(data)
+
+def save_in_file():
+     current_date = datetime.datetime.now().weekday()
+     if current_date == 6:
+          data = not_started_tasks + in_progress_tasks
+     else:
+          data = not_started_tasks + in_progress_tasks + completed_tasks
+     data.sort(key = sort)
+     with open("tasks.txt", "w") as file:
+          file.write("Task | Field | Priority | Due Date | Created At | Progress\n")
+          for task in data:
+               file.write(str(task) + "\n")
 
 while True:
-    action = input("Choose an action (add, mark as complete(complete), exit): ")
-    if action == "add":
-        add()
-
-    elif action == "complete":
-        complete()
-    
-    elif action == "exit":
-        check_completed_task()
-        break
-    else:
-        print("Invalid action. Please try again.")
+     command = input("Choose your act(add, change, exit)")
+     if command == "add":
+          add_task()
+          save_in_file()
+     elif command == "change":
+          mark_as()
+          save_in_file()
+     elif command == "exit":
+          not_started_tasks.clear()
+          in_progress_tasks.clear()
+          completed_tasks.clear()
+          break
+     else:
+          print("Invalid command. Try again.")
